@@ -302,6 +302,21 @@
       "inputs": {
         "AI_REPO_RESOURCES_BUNDLE_COMMIT": "release.commit"
       }
+    },
+    {
+      "name": "collab-runners-runner-resolver-skill-validation",
+      "path": "recipes/collab-runners/runner-resolver-skill-validation",
+      "version": "0.1.0",
+      "dockerfile": "Dockerfile",
+      "smoke": null,
+      "parent": {
+        "recipe": "collab-runners-runner-agent-base",
+        "version": "0.1.0",
+        "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
+      },
+      "inputs": {
+        "AI_REPO_RESOURCES_BUNDLE_COMMIT": "release.commit"
+      }
     }
   ]
 }

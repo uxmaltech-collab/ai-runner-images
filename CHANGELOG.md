@@ -9,6 +9,10 @@ is ever part of a release.
 
 ## Unreleased
 
+- New thin leaf recipe `runner-resolver-skill-validation` (profile `resolver-skill-validation`): `FROM` the
+  agent base like the QA leaves, installs no tool (the base carries Claude Code, Codex and Grok) and only
+  probes the three harnesses. Authored here, not extracted. No image was built.
+
 - `runner-resolver-php83` builds PHP with `--with-pdo-mysql` (bundled mysqlnd: no new build or
   runtime package), and its platform probe requires `pdo_mysql`. The CBQ package resolvers run
   their MySQL-backed tests with it; before, those tests could not open a MySQL connection.

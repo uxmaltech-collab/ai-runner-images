@@ -75,6 +75,7 @@ A release identifier (`name` in the manifest, the image title and the
 | `runner-resolver-ios` | Linux resolver with SwiftLint; the native macOS image is not an OCI image |
 | `runner-resolver-nuxt-pnpm` | Node, pnpm through Corepack, Playwright and its MCP |
 | `runner-resolver-web-qa`, `runner-resolver-mobile-qa` | the agent base and the Collab runtime, for QA |
+| `runner-resolver-skill-validation` | the agent base and nothing else: a thin leaf, with no extra tool, for validating skills in all three harnesses |
 | `runner-resolver-php-laravel`, `runner-resolver-php-mysql-redis` | PHP from the distribution with Composer and Redis (the first adds GD and PostgreSQL) |
 | `runner-resolver-php83` | PHP 8.3 built from source with Redis, PDO MySQL (mysqlnd), Composer and GD with WebP (one recipe; every repository that needs it uses it) |
 | `runner-resolver-airflow-dag`, `runner-ci-*` | their stacks, as named |

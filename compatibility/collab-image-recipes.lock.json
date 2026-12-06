@@ -1,6 +1,6 @@
 {
   "files": {
-    "recipes/collab-runners/README.md": "86c10bfffa534a5cd86710af53bc17b64849b93353f35b3b8284bb0626aaa0a5",
+    "recipes/collab-runners/README.md": "f61b57be364fef7e989789a6c1da4359613c455339e0d9a6973ac643bc3c7b0a",
     "recipes/collab-runners/common/plan-inputs.py": "bcae4e10b2f356041e85fe7022cb1fd37a3da5b37defbf6af851e388d8acb1f4",
     "recipes/collab-runners/extraction.json": "0b9210953aefb6443f2d1fdacd0aae513744a7b758f38fa4666d04de85403ada",
     "recipes/collab-runners/qa-extraction.json": "df6c01e37fd1fd22f903dafb8645e8c7f21c1f15fd0d204a8be226844874d27c",
@@ -31,8 +31,9 @@
     "recipes/collab-runners/runner-resolver-php-mysql-redis/Dockerfile": "cc396ae1574cff38e7021ff2ee1214a080eb211fa81ea74ae70a1eb15a59219f",
     "recipes/collab-runners/runner-resolver-php83/Dockerfile": "8755571dd8f8108868c3a75d1fcb9dbf53ce6ea1960b148dff4fc12025ffc627",
     "recipes/collab-runners/runner-resolver-php83/platform-probe.php": "e08c344600c7a0053b1a3fabb3ea1eb3c6f8c7951ca4b0874dbe808720e1ca5e",
+    "recipes/collab-runners/runner-resolver-skill-validation/Dockerfile": "78c91f634117ee898f3f5eaeddcee69db1e9f598a8c89e22101cc176658ba406",
     "recipes/collab-runners/runner-resolver-web-qa/Dockerfile": "a46fa42bbc590f18ab85177bcfcc3f483c01e8e5afb17077391c96be2925ab29",
-    "recipes/manifest.json": "f9d8eb32047ef6b5cb196d9b0f83d5d3c15769e645209358850ac3637c812c9e",
+    "recipes/manifest.json": "2c61ded96fc58228a859816e19fb7cf6c3a26d6a40d050e4c1e4031447435950",
     "recipes/native-runtime/guest-agent-host-only.patch": "979994e0df2f9d08d4efc27dba4105863691cb4451fd95010345bce273b081b9",
     "recipes/native-runtime/vsock-host-only-probe.c": "5be09429c7a64a8883801dce8892d9d49d698a4074c2d14c984945de410dde33",
     "recipes/templates/agent-base/flavors/EXAMPLE.Dockerfile": "b47887a09152a6d64754b0a7f0aef3083f0b516b6a26a9ab317ce0dd01f59856",
