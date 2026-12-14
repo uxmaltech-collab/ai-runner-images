@@ -9,6 +9,10 @@ is ever part of a release.
 
 ## Unreleased
 
+- `runner-web-stack-install` runs `pnpm install` with `--config.engine-strict=false`: a checkout whose
+  `engines.node` range excludes the pinned Node.js (for example `~22.22.0` with `engineStrict` set in its
+  `.npmrc`, `pnpm-workspace.yaml` or `package.json`) installs with pnpm's warning instead of
+  `ERR_PNPM_UNSUPPORTED_ENGINE`; the command-line value outranks every configuration file.
 - `runner-resolver-nuxt-pnpm` installs Node.js from one declared pin, never from apt: the newest 22.x
   LTS release (22.24.0), with the SHA-256 of the official linux-x64 and linux-arm64 `tar.xz` as
   `AI_REPO_RESOURCES_NODE_*` build-argument defaults, read from the release's `SHASUMS256.txt`. A digest

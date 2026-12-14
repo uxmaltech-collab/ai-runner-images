@@ -184,7 +184,11 @@ if [[ ! -w "${shim_dir}" ]]; then
 fi
 corepack enable --install-directory "${shim_dir}"
 corepack prepare --activate
-install_args=(install --frozen-lockfile)
+# The image's Node.js is the declared pin, not the version a checkout's engines field names:
+# an engines mismatch only warns (pnpm prints it, and node_floor_check names the repository).
+# The command-line value outranks engine-strict from the project's .npmrc, pnpm-workspace.yaml
+# or the user's configuration, so no checkout can turn the warning into a failed install.
+install_args=(install --frozen-lockfile --config.engine-strict=false)
 if [[ "${offline}" -eq 1 ]]; then
   install_args+=(--offline)
 fi

@@ -12,6 +12,7 @@ STUB = """#!/bin/sh
 # Stand-in for corepack, pnpm, node and the Playwright commands: they only record what the helper hands pnpm.
 case "$1" in --version) echo 1.0.0; exit 0;; esac
 if [ "$(basename "$0")" = pnpm ] && [ "$1" = install ]; then
+  printf '%s\n' "$@" > "$CAPTURE.args"
   if [ -n "${NPM_CONFIG_USERCONFIG:-}" ]; then cp "$NPM_CONFIG_USERCONFIG" "$CAPTURE"; else echo UNSET > "$CAPTURE"; fi
 fi
 exit 0
@@ -159,6 +160,18 @@ def test_a_floor_the_pin_meets_or_no_floor_or_an_unreadable_one_stays_silent(job
                     '{"engines": "x"}', '[1]', 'not json'):
         result, _, _ = job({'RUNNER_WEB_REGISTRIES': '@example-scope=packages.example.test'}, package=package)
         assert result.returncode == 0 and result.stderr == '', (package, result.stderr)
+
+
+def test_an_engine_strict_checkout_whose_range_excludes_the_pin_still_installs(job, tmp_path):
+    # engines.node '~22.22.0' accepted the old apt Node 22.22.1 but excludes the pinned 22.24.0; with engine-strict
+    # set by the checkout, pnpm would refuse. The command line turns engine-strict off, so it only warns.
+    project = tmp_path / 'project'
+    (project / '.npmrc').write_text('engine-strict=true\n')
+    (project / 'pnpm-workspace.yaml').write_text('engineStrict: true\n')
+    result, config, _ = job(package='{"name": "example-app", "engineStrict": true, "engines": {"node": "~22.22.0"}}')
+    assert result.returncode == 0 and config is not None
+    arguments = (tmp_path / 'captured.args').read_text().splitlines()
+    assert arguments[:2] == ['install', '--frozen-lockfile'] and '--config.engine-strict=false' in arguments
 
 
 def test_without_the_version_file_the_floor_check_uses_the_node_on_path(job):
