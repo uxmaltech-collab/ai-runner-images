@@ -35,12 +35,18 @@ def job(tmp_path):
     scratch = tmp_path / 'scratch'
     scratch.mkdir()
 
-    def run(extra=None, *, registries_file=None, home_npmrc=True):
+    def run(extra=None, *, registries_file=None, home_npmrc=True, package=None, node_version='22.24.0'):
+        if package is not None:
+            (project / 'package.json').write_text(package)
+        version_file = tmp_path / 'node-version'
+        if node_version is not None:
+            version_file.write_text(node_version + '\n')
         if not home_npmrc:
             (home / '.npmrc').unlink()
         environment = {'PATH': f'{bin_dir}{os.pathsep}/usr/bin:/bin', 'HOME': str(home), 'TMPDIR': str(scratch),
                        'CAPTURE': str(tmp_path / 'captured'),
-                       'RUNNER_WEB_STACK_REGISTRIES_FILE': str(registries_file or tmp_path / 'absent'), **(extra or {})}
+                       'RUNNER_WEB_STACK_REGISTRIES_FILE': str(registries_file or tmp_path / 'absent'),
+                       'RUNNER_WEB_NODE_VERSION_FILE': str(version_file), **(extra or {})}
         result = subprocess.run(['bash', str(SCRIPT), '--project', str(project)], env=environment,
                                 capture_output=True, text=True, cwd=tmp_path)
         captured = tmp_path / 'captured'
@@ -129,3 +135,43 @@ def test_the_script_carries_no_organization_scope_host_or_credential_variable():
     text = SCRIPT.read_text()
     for word in ('@uxmaltech', 'npm.pkg.github.com', 'STOREFRONT', 'enviaflores'):
         assert word not in text
+
+
+def test_an_engines_floor_above_the_pinned_node_warns_once_names_the_repository_and_the_install_goes_on(job):
+    result, config, _ = job({'RUNNER_WEB_REGISTRIES': '@example-scope=packages.example.test', 'GITHUB_REPOSITORY': 'example-owner/example-app'},
+                            package='{"name": "example-app", "engines": {"node": ">=22.25.0"}}')
+    assert result.returncode == 0 and config is not None  # pnpm install still ran
+    warnings = [line for line in result.stderr.splitlines() if 'engines.node' in line]
+    assert len(warnings) == 1 and 'WARNING' in warnings[0]
+    assert 'example-owner/example-app' in warnings[0] and '22.25.0' in warnings[0] and '22.24.0' in warnings[0]
+
+
+def test_the_floor_warning_falls_back_to_the_package_name_and_reads_caret_and_tilde_floors(job):
+    for spec in ('^22.25.1', '~23.0', '23', '>=22.25 <25'):
+        result, _, _ = job(package='{"name": "example-app", "engines": {"node": "%s"}}' % spec)
+        assert result.returncode == 0
+        assert result.stderr.count('example-app declares engines.node') == 1, (spec, result.stderr)
+
+
+def test_a_floor_the_pin_meets_or_no_floor_or_an_unreadable_one_stays_silent(job):
+    for package in ('{}', '{"engines": {"node": ">=22.22.3"}}', '{"engines": {"node": "22.24.0"}}',
+                    '{"engines": {"node": ">=20"}}', '{"engines": {"node": "latest"}}', '{"engines": {"node": 22}}',
+                    '{"engines": "x"}', '[1]', 'not json'):
+        result, _, _ = job({'RUNNER_WEB_REGISTRIES': '@example-scope=packages.example.test'}, package=package)
+        assert result.returncode == 0 and result.stderr == '', (package, result.stderr)
+
+
+def test_without_the_version_file_the_floor_check_uses_the_node_on_path(job):
+    result, _, _ = job(package='{"engines": {"node": ">=99.0.0"}}', node_version=None)
+    assert result.returncode == 0 and result.stderr.count('engines.node') == 1
+    assert 'pins Node.js 1.0.0' in result.stderr  # the stub on PATH answered 1.0.0
+
+
+def test_the_node_pin_is_declared_once_with_both_digests_and_nothing_installs_node_from_apt_in_the_leaf():
+    text = (Path(__file__).resolve().parent / 'Dockerfile').read_text()
+    assert text.count('ARG AI_REPO_RESOURCES_NODE_VERSION=') == 1
+    for arch in ('AMD64', 'ARM64'):
+        assert f'ARG AI_REPO_RESOURCES_NODE_SHA256_{arch}=' in text
+    assert 'sha256sum -c' in text and 'nodejs.org/dist/v${AI_REPO_RESOURCES_NODE_VERSION}/' in text
+    code = [line for line in text.splitlines() if not line.lstrip().startswith('#')]
+    assert not [line for line in code if 'nodejs' in line.replace('nodejs.org', '') or 'apt-get install' in line and 'node' in line]

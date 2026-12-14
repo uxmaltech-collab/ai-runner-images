@@ -9,6 +9,17 @@ is ever part of a release.
 
 ## Unreleased
 
+- `runner-resolver-nuxt-pnpm` installs Node.js from one declared pin, never from apt: the newest 22.x
+  LTS release (22.24.0), with the SHA-256 of the official linux-x64 and linux-arm64 `tar.xz` as
+  `AI_REPO_RESOURCES_NODE_*` build-argument defaults, read from the release's `SHASUMS256.txt`. A digest
+  mismatch stops the build. The archive goes to `/usr/local`, which precedes `/usr/bin` on `PATH`, so
+  `node`, `npm`, `npx` and Corepack are the pinned ones; Corepack and pnpm work as before. The apt
+  `nodejs` and `npm` stay in `runner-base` because `runner-agent-base` installs the npm harnesses with
+  them and every other image builds from it. `runner-web-stack-install` warns once, naming the
+  repository, when the checkout's `engines.node` floor is above the pinned version; it never stops the
+  install. The apt Node.js of the base (22.22.1 on its current OS image) is not enough for a repository
+  that needs 22.22.3 or newer.
+
 - New thin leaf recipe `runner-resolver-skill-validation` (profile `resolver-skill-validation`): `FROM` the
   agent base like the QA leaves, installs no tool (the base carries Claude Code, Codex and Grok) and only
   probes the three harnesses. Authored here, not extracted. No image was built.
