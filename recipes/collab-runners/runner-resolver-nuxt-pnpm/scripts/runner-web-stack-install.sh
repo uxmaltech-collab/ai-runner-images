@@ -76,6 +76,48 @@ cd "${project}"
 [[ -f pnpm-lock.yaml ]] || fail "pnpm-lock.yaml not found in ${PWD}; this stack installs only from pnpm-lock.yaml"
 [[ ! -e package-lock.json ]] || fail "package-lock.json is present in ${PWD}; the web stack is pnpm-only and never installs from an npm lockfile"
 
+# Node.js floor check. The image carries one pinned Node.js (the version written at build time
+# in node_version_file); the checkout declares the oldest Node.js it accepts in engines.node.
+# When that floor is above the pin, say so once and name the repository. It only warns: the
+# install goes on, and nothing here can stop it. Only the lowest version of the first
+# comparator is read (>=, ^, ~, =, or a bare version); a range it cannot read is skipped.
+node_floor_check() {
+  local pinned
+  pinned="$(head -n 1 "${node_version_file}" 2>/dev/null || true)"
+  [[ -n "${pinned}" ]] || pinned="$(node --version 2>/dev/null || true)"
+  [[ -n "${pinned}" ]] || return 0
+  local repository="${GITHUB_REPOSITORY:-}"
+  python3 -I - "${PWD}/package.json" "${pinned}" "${repository}" "${tool}" <<'PY' >&2 || true
+import json
+import re
+import sys
+
+path, pinned, repository, tool = sys.argv[1:5]
+try:
+    with open(path, encoding='utf-8') as handle:
+        package = json.load(handle)
+    engines = package.get('engines') or {}
+    wanted = engines.get('node') if isinstance(engines, dict) else None
+    if not isinstance(wanted, str):
+        sys.exit(0)
+    match = re.match(r'\s*(?:>=|\^|~|=)?\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?', wanted)
+    have = re.match(r'v?(\d+)\.(\d+)\.(\d+)', pinned.strip())
+    if not match or not have:
+        sys.exit(0)
+    floor = tuple(int(part or 0) for part in match.groups())
+    current = tuple(int(part) for part in have.groups())
+    if floor > current:
+        name = repository or package.get('name') or 'this repository'
+        print(f"{tool}: WARNING: {name} declares engines.node {wanted!r} (floor "
+              f"{'.'.join(map(str, floor))}) and this image pins Node.js "
+              f"{'.'.join(map(str, current))}; the install goes on")
+except Exception:
+    sys.exit(0)
+PY
+}
+readonly node_version_file="${RUNNER_WEB_NODE_VERSION_FILE:-/etc/runner-web-stack/node-version}"
+node_floor_check
+
 # Registry configuration, from the declared bindings only.
 declared="${RUNNER_WEB_REGISTRIES:-}"
 if [[ -r "${registries_file}" ]]; then
@@ -142,7 +184,11 @@ if [[ ! -w "${shim_dir}" ]]; then
 fi
 corepack enable --install-directory "${shim_dir}"
 corepack prepare --activate
-install_args=(install --frozen-lockfile)
+# The image's Node.js is the declared pin, not the version a checkout's engines field names:
+# an engines mismatch only warns (pnpm prints it, and node_floor_check names the repository).
+# The command-line value outranks engine-strict from the project's .npmrc, pnpm-workspace.yaml
+# or the user's configuration, so no checkout can turn the warning into a failed install.
+install_args=(install --frozen-lockfile --config.engine-strict=false)
 if [[ "${offline}" -eq 1 ]]; then
   install_args+=(--offline)
 fi

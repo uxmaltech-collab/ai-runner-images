@@ -6,6 +6,13 @@ ARG AI_REPO_RESOURCES_PLAYWRIGHT_VERSION=1.61.1
 ARG AI_REPO_RESOURCES_PLAYWRIGHT_MCP_VERSION=0.0.76
 ARG AI_REPO_RESOURCES_COREPACK_VERSION=0.35.0
 ARG AI_REPO_RESOURCES_PNPM_VERSION=11.17.0
+# The one Node.js pin of this stack: the newest 22.x LTS release, from the official
+# https://nodejs.org/dist/v22.24.0/SHASUMS256.txt (linux-x64 and linux-arm64 tar.xz).
+# The archive is verified against its digest and a mismatch stops the build.
+ARG AI_REPO_RESOURCES_NODE_VERSION=22.24.0
+ARG AI_REPO_RESOURCES_NODE_SHA256_AMD64=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+ARG AI_REPO_RESOURCES_NODE_SHA256_ARM64=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
+ARG TARGETARCH
 LABEL org.opencontainers.image.title="runner-resolver-nuxt-pnpm" \
       collab.runner.profile="resolver-nuxt-pnpm" \
       collab.runner.stack="nuxt-pnpm"
@@ -29,6 +36,31 @@ ENV AI_REPO_RESOURCES_WEB_TOOLS_PREFIX=/opt/runner-web-tools \
     RUNNER_WEB_STACK_PROBE=/opt/runner-web-stack-probe
 
 USER root
+# Node.js comes from the pin above, never from apt. The apt nodejs and npm of runner-base stay,
+# because runner-agent-base installs the npm harnesses with them (and every other image built
+# from runner-base needs them); this layer puts the pinned release in /usr/local, whose bin
+# directory precedes /usr/bin on PATH, so every later step and every job runs the pinned
+# node, npm, npx and the Corepack it bundles. The version is written where
+# runner-web-stack-install reads it for its engines floor check.
+RUN set -eux; \
+    case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+      amd64) node_arch=x64; node_sha="${AI_REPO_RESOURCES_NODE_SHA256_AMD64}" ;; \
+      arm64) node_arch=arm64; node_sha="${AI_REPO_RESOURCES_NODE_SHA256_ARM64}" ;; \
+      *) echo "unsupported Node.js architecture" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL \
+      "https://nodejs.org/dist/v${AI_REPO_RESOURCES_NODE_VERSION}/node-v${AI_REPO_RESOURCES_NODE_VERSION}-linux-${node_arch}.tar.xz" \
+      -o /tmp/node.tar.xz; \
+    echo "${node_sha}  /tmp/node.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
+      --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md; \
+    rm -f /tmp/node.tar.xz; \
+    test "$(command -v node)" = /usr/local/bin/node; \
+    test "$(node --version)" = "v${AI_REPO_RESOURCES_NODE_VERSION}"; \
+    test "$(command -v npm)" = /usr/local/bin/npm; \
+    npm --version; \
+    install -d -m 0755 /etc/runner-web-stack; \
+    printf '%s\n' "${AI_REPO_RESOURCES_NODE_VERSION}" > /etc/runner-web-stack/node-version
 COPY recipes/collab-runners/runner-resolver-nuxt-pnpm/scripts/runner-web-stack-install.sh /usr/local/bin/runner-web-stack-install
 COPY recipes/collab-runners/runner-resolver-nuxt-pnpm/scripts/runner-web-stack-probe.sh /usr/local/bin/runner-web-stack-probe
 COPY recipes/collab-runners/runner-resolver-nuxt-pnpm/scripts/runner-web-playwright-mcp.sh /usr/local/bin/runner-web-playwright-mcp
@@ -55,6 +87,7 @@ RUN chmod 0755 \
     && chmod -R a+rwX "${PLAYWRIGHT_BROWSERS_PATH}" "${COREPACK_HOME}" \
     && npm cache clean --force \
     && codex --version \
+    && test "$(node --version)" = "v${AI_REPO_RESOURCES_NODE_VERSION}" \
     && corepack --version | grep -Fx "${AI_REPO_RESOURCES_COREPACK_VERSION}" \
     && pnpm --version | grep -Fx "${AI_REPO_RESOURCES_PNPM_VERSION}" \
     && playwright --version | grep -Fx "Version ${AI_REPO_RESOURCES_PLAYWRIGHT_VERSION}" \
