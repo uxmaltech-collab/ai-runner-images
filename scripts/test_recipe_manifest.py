@@ -352,7 +352,7 @@ def test_no_recipe_of_the_manifest_declares_or_needs_the_collab_release():
     """The host mounts its verified runtime into each job (cli#2630): no image takes `collab-release` into its context."""
     manifest = json.loads((ROOT / 'recipes' / 'manifest.json').read_text())
     resolvers = [entry for entry in manifest['recipes'] if '-runner-resolver-' in entry['name']]
-    assert len(resolvers) == 9
+    assert len(resolvers) == 10
     for entry in manifest['recipes']:
         assert 'context_inputs' not in entry and 'context' not in entry, entry['name']
         assert 'collab-release' not in (ROOT / entry['path'] / entry['dockerfile']).read_text(), entry['name']

@@ -226,6 +226,7 @@ required argument that is neither mapped under `inputs` nor the parent's `build_
 | `collab-runners-runner-resolver-php-mysql-redis` | none | none | `release.commit` |
 | `collab-runners-runner-resolver-php83` | `php.composer_sha256`, `php.php_sha256`, `php.redis_sha256` | `php.composer_version`, `php.php_version`, `php.redis_version` | `release.commit` |
 | `collab-runners-runner-resolver-web-qa` | none | none | `release.commit` |
+| `collab-runners-runner-resolver-skill-validation` | none | none | `release.commit` |
 
 `release.commit` is required by `android` and the four `runner-ci-*` recipes, which
 stop without it. The resolvers only use it to label the image's revision.
