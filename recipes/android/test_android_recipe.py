@@ -167,6 +167,16 @@ def test_the_pinned_journey_launcher_strips_the_alias_variable_but_the_file_stil
     image used to set never reaches it. The image-owned file is what carries the list.
     """
     docker_journey = pytest.importorskip('collab.repo.journeys.docker_journey')
+    configuration = pytest.importorskip('collab.repo.journeys.configuration')
+    # The launcher reads the Android profile's runner row from the installed pack: a pack that declares one.
+    pack = fake_tools / 'pack'
+    (pack / 'runners').mkdir(parents=True)
+    android = {'repository': 'example-org/example-app', 'profile': 'example-app-profile',
+               'validator': 'scripts/validate-maestro.py', 'driver': 'runners/driver.json'}
+    (pack / 'runners' / 'journeys.json').write_text(json.dumps({'schema': 'collab.repo-journeys/v2', 'android': android}))
+    (pack / 'runners' / 'catalog.yaml').write_text('runners:\n  - id: example-app-profile\n')
+    monkeypatch.setattr(configuration, 'pack_root', lambda: pack)
+    monkeypatch.setattr(docker_journey, 'pack_root', lambda: pack)
     listing = fake_tools / 'marker-aliases'
     listing.write_text('FORMER_OWNED\n')
     monkeypatch.setattr(emulator, 'MARKER_ALIASES_FILE', listing)
