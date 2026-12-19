@@ -9,6 +9,11 @@ is ever part of a release.
 
 ## Unreleased
 
+- Tests follow the current Collab runtime API (no recipe changes): the Android journey checks declare the image's
+  driver document through the pack's `android.installed_driver` instead of patching a module constant the runtime
+  no longer has; a placeholder or an unrendered driver is reported as a metadata warning, as the runtime now does
+  (it warns and continues); the launcher test installs the pack whose runner row it reads; the resolver count is
+  ten since `runner-resolver-skill-validation`.
 - `runner-web-stack-install` runs `pnpm install` with `--config.engine-strict=false`: a checkout whose
   `engines.node` range excludes the pinned Node.js (for example `~22.22.0` with `engineStrict` set in its
   `.npmrc`, `pnpm-workspace.yaml` or `package.json`) installs with pnpm's warning instead of

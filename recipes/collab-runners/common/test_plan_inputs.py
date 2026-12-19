@@ -5,6 +5,7 @@ import os
 import re
 import stat
 from pathlib import Path
+import warnings
 
 import pytest
 
@@ -437,7 +438,7 @@ def test_the_parent_check_reads_the_build_arguments_from_the_environment(capsys)
 def test_no_resolver_image_bakes_the_collab_runtime_and_each_keeps_python():
     """The control plane mounts the host runtime at job start; the interpreter the job check bootstraps from stays."""
     resolvers = sorted(RECIPES.glob('runner-resolver-*/Dockerfile'))
-    assert len(resolvers) == 9
+    assert len(resolvers) == 10  # runner-resolver-skill-validation is the tenth (e1b6ac3)
     for dockerfile in resolvers:
         text = dockerfile.read_text()
         for baked in ('collab-release', '/opt/collab/runtime', 'ARCHIFY_PUBLISH_PYTHON', 'collab --version'):
@@ -465,8 +466,12 @@ def test_the_android_resolver_reaches_the_digest_check_through_its_build_argumen
     assert 'ENV RUNNER_ANDROID_EMULATOR_OWNED_ALIASES' not in text
 
 
-def pinned_runtime(tmp_path, monkeypatch, declaration=None):
-    """The pinned runtime's own modules, with its pack root pointed at a pack that declares the journey."""
+def pinned_runtime(tmp_path, monkeypatch, installed_driver=None):
+    """The pinned runtime's own modules, with its pack root pointed at a pack that declares the journey.
+
+    The runtime reads the image's Android driver document from the path the pack declares
+    (`android.installed_driver`); `installed_driver` is that path for the test.
+    """
     configuration = pytest.importorskip('collab.repo.journeys.configuration')
     docker_journey = pytest.importorskip('collab.repo.journeys.docker_journey')
     journey_jobs = pytest.importorskip('collab.repo.journeys.journey_jobs')
@@ -475,22 +480,34 @@ def pinned_runtime(tmp_path, monkeypatch, declaration=None):
     (pack / 'runners').mkdir(parents=True)
     declaration = {'repository': 'example-org/example-app', 'profile': 'example-app-profile',
                    'validator': 'scripts/validate-maestro.py', 'driver': 'runners/driver.json',
-                   'helper': '/usr/local/bin/runner-android-emulator', **(declaration or {})}
+                   'helper': '/usr/local/bin/runner-android-emulator'}
+    android = {**declaration, **({'installed_driver': str(installed_driver)} if installed_driver else {})}
     (pack / 'runners' / 'journeys.json').write_text(json.dumps(
-        {'schema': 'collab.repo-journeys/v2', 'android': declaration, 'native': declaration}))
+        {'schema': 'collab.repo-journeys/v2', 'android': android, 'native': declaration}))
     monkeypatch.setattr(configuration, 'pack_root', lambda: pack)
     return docker_journey, journey_jobs, native_image
 
 
+def metadata_warning():
+    """The warning category the pinned runtime reports a metadata difference with (owner rule 8: it warns, never refuses)."""
+    return pytest.importorskip('collab.errors').MetadataWarning
+
+
+def validates_without_a_difference(docker_journey):
+    """The runtime's own check, with any metadata difference it reports turned into a failure of this test."""
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', metadata_warning())
+        docker_journey.validate_recipe()
+
+
 def test_rendered_bindings_pass_the_pinned_runtimes_own_validation(tmp_path, monkeypatch, capsys):
     """Skipped unless the pinned runtime is importable (PYTHONPATH=<cli>/src:<cli>/providers/runners/src)."""
-    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch)
+    android = tmp_path / 'android.json'
+    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch, installed_driver=android)
     driver = {'schema_version': 1, 'repository': None, 'profile': None, 'backend': 'linux-docker',
               'driver': 'android-maestro', 'validator': None, 'maximum_seconds': 7200}
-    android = tmp_path / 'android.json'
     render(capsys, 'journey', '--template', str(prior(tmp_path, driver, 'android-template.json')), '--output', str(android), *INPUTS)
-    monkeypatch.setattr(docker_journey, 'DRIVER', android)
-    docker_journey.validate_recipe()  # raises when the image driver differs from the pack's declaration
+    validates_without_a_difference(docker_journey)  # warns when the image driver differs from the pack's declaration
 
     ios_driver = {**driver, 'backend': 'macos-tart', 'driver': 'ios-maestro'}
     ios = tmp_path / 'ios.json'
@@ -509,25 +526,23 @@ def test_rendered_bindings_pass_the_pinned_runtimes_own_validation(tmp_path, mon
 
 
 def test_the_pinned_runtime_rejects_a_literal_placeholder(tmp_path, monkeypatch):
-    """The control of the test above: the check is real, and a placeholder fails it."""
-    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch)
+    """The control of the test above: the check is real, and a placeholder is reported as a difference."""
     placeholder = tmp_path / 'placeholder.json'
+    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch, installed_driver=placeholder)
     placeholder.write_text(json.dumps({'schema_version': 1, 'repository': '<organization>/<repository>', 'profile': 'x',
                                        'backend': 'linux-docker', 'driver': 'android-maestro',
                                        'validator': 'scripts/validate-maestro.py', 'maximum_seconds': 7200}))
-    monkeypatch.setattr(docker_journey, 'DRIVER', placeholder)
-    with pytest.raises(Exception):
+    with pytest.warns(metadata_warning(), match='differs'):
         docker_journey.validate_recipe()
 
 
 def test_the_shipped_templates_rendered_with_the_packs_values_pass_the_pinned_runtime(tmp_path, monkeypatch, capsys):
     """The shipped templates, filled with the facts a pack declares, are what the pinned runtime accepts."""
-    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch)
     android = tmp_path / 'journey-driver.json'
+    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch, installed_driver=android)
     render(capsys, 'journey', '--template', str(RECIPES / 'runner-resolver-android' / 'journey-driver.json'),
            '--output', str(android), *INPUTS)
-    monkeypatch.setattr(docker_journey, 'DRIVER', android)
-    docker_journey.validate_recipe()
+    validates_without_a_difference(docker_journey)
 
     ios = tmp_path / 'ios-driver.json'
     render(capsys, 'journey', '--template', str(RECIPES / 'runner-resolver-ios' / 'journey-driver.json'),
@@ -543,10 +558,9 @@ def test_the_shipped_templates_rendered_with_the_packs_values_pass_the_pinned_ru
 
 def test_a_template_left_unrendered_is_a_missing_binding_not_another_organizations(tmp_path, monkeypatch, capsys):
     """Without inputs no binding exists in the image, so the runtime has nothing of a different organization to mismatch."""
-    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch)
     output = tmp_path / 'journey-driver.json'
+    docker_journey, journey_jobs, native_image = pinned_runtime(tmp_path, monkeypatch, installed_driver=output)
     render(capsys, 'journey', '--template', str(RECIPES / 'runner-resolver-android' / 'journey-driver.json'), '--output', str(output))
     assert not output.exists()
-    monkeypatch.setattr(docker_journey, 'DRIVER', output)
-    with pytest.raises(Exception):
+    with pytest.warns(metadata_warning(), match='unreadable'):
         docker_journey.validate_recipe()
