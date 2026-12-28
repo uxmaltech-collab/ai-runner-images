@@ -83,7 +83,10 @@ def test_the_runner_base_entrypoint_resolves_through_its_context_argument_defaul
     entry = next(e for e in json.loads((ROOT / 'recipes' / 'manifest.json').read_text())['recipes']
                  if e['name'] == 'collab-runners-runner-base')
     text = (ROOT / entry['path'] / 'Dockerfile').read_text()
-    assert module.copy_sources(text) == [('recipes/collab-runners/runner-base/entrypoint-jit.sh', None)]
+    assert module.copy_sources(text) == [
+        ('recipes/collab-runners/runner-base/plan-runner-release.py', None),
+        ('recipes/collab-runners/runner-base/entrypoint-jit.sh', None),
+    ]
     assert (ROOT / 'recipes/collab-runners/runner-base/entrypoint-jit.sh').is_file()
     assert not (ROOT / 'containers').exists()
 

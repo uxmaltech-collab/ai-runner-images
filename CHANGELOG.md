@@ -47,6 +47,12 @@ is ever part of a release.
   no baked runtime warns and leaves the variable unset. The control-plane stack and the
   native macOS declarations are unchanged.
 
+## 0.1.1
+
+- The Linux Actions runner base uses the declared runner version and warns when
+  it uses the 2.338.2 default. Its plan and download step warn if upstream tags
+  show a newer stable release. Runner images pin their updated parents.
+
 ## 0.1.0
 
 First release: the recipes as they stand, with the repository ordered for

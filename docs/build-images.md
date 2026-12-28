@@ -142,6 +142,20 @@ way is unqualified.
    manifest, which maps the argument to a fact key `<group>.<fact>`; the values never
    come from this repository. See [Recipe inputs](#recipe-inputs) for the keys of each
    recipe and who supplies each one.
+
+   For `collab-runners-runner-base`, pass the declared `tools.actions_runner_version`
+   through `ACTIONS_RUNNER_VERSION` when planning and building:
+
+   ```sh
+   python3 recipes/collab-runners/runner-base/plan-runner-release.py \
+     --version "${ACTIONS_RUNNER_VERSION:-}"
+   ```
+
+   The command prints the effective version. An empty pin warns and uses 2.338.2.
+   An older pin and unavailable upstream tag data only warn. The Dockerfile runs
+   the same check when it downloads the runner, then verifies the archive against
+   the supplied architecture digest. Run the plan check even when reusing cached
+   Docker layers.
 4. **Build.**
 
    ```sh

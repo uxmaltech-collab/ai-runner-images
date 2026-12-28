@@ -1,17 +1,17 @@
 {
   "schema": "collab.recipes-manifest/v1",
-  "repository_version": "0.1.0",
+  "repository_version": "0.1.1",
   "context": "Each Dockerfile COPYs repository-relative paths: the build context is a tree in which the recipe sits at its `path`, together with every path of its `shared` list. `name` is the release identifier and names a stack, never a repository; which repository uses which recipe, and which engine, is organization data that the planner reads from the canon. `parent` names what the base is, passed as the build argument `build_arg`: `{recipe, version}` is a recipe of this manifest (its released image); `{component, recipe?, version}` is the image built from a recipe of another released component (its release index key, and its manifest entry when that tree holds several); `{pin}` is an image no recipe builds (an operating-system or third-party image), named by a neutral profile that the organization pins by digest in its own declaration. A recipe never carries a registry, tag or digest of any organization. `inputs` maps each plan-time build argument to the fact key `<group>.<fact>` that carries it; a recipe never carries the value. The organization declares a key under `recipe_inputs.<recipe name>` of its canon (a tool version or digest the recipe verifies its download against, a journey binding, ...); the groups `release`, `context`, `builder` and `image_pins` are reserved and never declared: `release.commit` is the commit of the verified release whose tree is built (the console supplies it), `image_pins.digest` the parent digest the build record pins and `builder.resolved_parent_digest` what the builder observes. A per-architecture pair (`*_AMD64`, `*_ARM64`) is mapped and passed whole; the Dockerfile picks by TARGETARCH. `helpers` lists the stable neutral commands a recipe installs, by capability. `context_inputs` names what the builder places at the root of the context itself (the exact Collab release the resolver recipes install as their last layer), and `context` says what fills each name, with the shape of a container recipe's `version.json` `build.context` (`{name, kind: tree|artifact, component: <release index key>, version: <constraint>}`): the version the organization runs is chosen by the console from its adoption, never by the recipe; every other COPY source is a path of the release tree, inside the recipe's `path` or one of its `shared` paths.",
   "recipes": [
     {
       "name": "android",
       "path": "recipes/android",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "RUNNER_AGENT_BASE_IMAGE"
       },
       "helpers": [
@@ -31,12 +31,12 @@
     {
       "name": "collab-runners-runner-agent-base",
       "path": "recipes/collab-runners/runner-agent-base",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "RUNNER_BASE_IMAGE"
       },
       "inputs": {
@@ -50,7 +50,7 @@
     {
       "name": "collab-runners-runner-base",
       "path": "recipes/collab-runners/runner-base",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
@@ -72,12 +72,12 @@
     {
       "name": "collab-runners-runner-ci-ai-resources",
       "path": "recipes/collab-runners/runner-ci-ai-resources",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_BASE_IMAGE"
       },
       "inputs": {
@@ -87,12 +87,12 @@
     {
       "name": "collab-runners-runner-ci-airflow-dag",
       "path": "recipes/collab-runners/runner-ci-airflow-dag",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_BASE_IMAGE"
       },
       "inputs": {
@@ -102,12 +102,12 @@
     {
       "name": "collab-runners-runner-ci-php-laravel",
       "path": "recipes/collab-runners/runner-ci-php-laravel",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_BASE_IMAGE"
       },
       "inputs": {
@@ -117,12 +117,12 @@
     {
       "name": "collab-runners-runner-ci-web-e2e",
       "path": "recipes/collab-runners/runner-ci-web-e2e",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_BASE_IMAGE"
       },
       "inputs": {
@@ -132,12 +132,12 @@
     {
       "name": "collab-runners-runner-resolver-airflow-dag",
       "path": "recipes/collab-runners/runner-resolver-airflow-dag",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -147,12 +147,12 @@
     {
       "name": "collab-runners-runner-resolver-android",
       "path": "recipes/collab-runners/runner-resolver-android",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "android",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "RUNNER_ANDROID_IMAGE"
       },
       "shared": [
@@ -172,12 +172,12 @@
     {
       "name": "collab-runners-runner-resolver-ios",
       "path": "recipes/collab-runners/runner-resolver-ios",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -187,12 +187,12 @@
     {
       "name": "collab-runners-runner-resolver-mobile-qa",
       "path": "recipes/collab-runners/runner-resolver-mobile-qa",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -202,12 +202,12 @@
     {
       "name": "collab-runners-runner-resolver-nuxt-pnpm",
       "path": "recipes/collab-runners/runner-resolver-nuxt-pnpm",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "shared": [
@@ -240,12 +240,12 @@
     {
       "name": "collab-runners-runner-resolver-php-laravel",
       "path": "recipes/collab-runners/runner-resolver-php-laravel",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -255,12 +255,12 @@
     {
       "name": "collab-runners-runner-resolver-php-mysql-redis",
       "path": "recipes/collab-runners/runner-resolver-php-mysql-redis",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -270,12 +270,12 @@
     {
       "name": "collab-runners-runner-resolver-php83",
       "path": "recipes/collab-runners/runner-resolver-php83",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -291,12 +291,12 @@
     {
       "name": "collab-runners-runner-resolver-web-qa",
       "path": "recipes/collab-runners/runner-resolver-web-qa",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
@@ -306,12 +306,12 @@
     {
       "name": "collab-runners-runner-resolver-skill-validation",
       "path": "recipes/collab-runners/runner-resolver-skill-validation",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dockerfile": "Dockerfile",
       "smoke": null,
       "parent": {
         "recipe": "collab-runners-runner-agent-base",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "build_arg": "AI_REPO_RESOURCES_RUNNER_AGENT_BASE_IMAGE"
       },
       "inputs": {
