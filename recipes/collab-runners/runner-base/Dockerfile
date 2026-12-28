@@ -12,7 +12,7 @@ ARG RUNNER_BASE_OS_IMAGE
 FROM ${RUNNER_BASE_OS_IMAGE}
 
 ARG RUNNER_BASE_OS_IMAGE
-ARG ACTIONS_RUNNER_VERSION=2.335.1
+ARG ACTIONS_RUNNER_VERSION
 ARG ACTIONS_RUNNER_SHA256_AMD64
 ARG ACTIONS_RUNNER_SHA256_ARM64
 ARG ACTIONLINT_VERSION=1.7.7
@@ -88,18 +88,20 @@ RUN set -eux; \
 
 WORKDIR /actions-runner
 
+COPY recipes/collab-runners/runner-base/plan-runner-release.py /tmp/plan-runner-release.py
 RUN set -eux; \
+    runner_version="$(python3 /tmp/plan-runner-release.py)"; \
     case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
       amd64) runner_arch=x64; runner_sha="${ACTIONS_RUNNER_SHA256_AMD64}" ;; \
       arm64) runner_arch=arm64; runner_sha="${ACTIONS_RUNNER_SHA256_ARM64}" ;; \
       *) echo "unsupported Actions Runner architecture" >&2; exit 1 ;; \
     esac; \
     curl -fsSL \
-      "https://github.com/actions/runner/releases/download/v${ACTIONS_RUNNER_VERSION}/actions-runner-linux-${runner_arch}-${ACTIONS_RUNNER_VERSION}.tar.gz" \
+      "https://github.com/actions/runner/releases/download/v${runner_version}/actions-runner-linux-${runner_arch}-${runner_version}.tar.gz" \
       -o /tmp/actions-runner.tar.gz; \
     echo "${runner_sha}  /tmp/actions-runner.tar.gz" | sha256sum -c -; \
     tar -xzf /tmp/actions-runner.tar.gz -C /actions-runner; \
-    rm -f /tmp/actions-runner.tar.gz; \
+    rm -f /tmp/actions-runner.tar.gz /tmp/plan-runner-release.py; \
     chown -R runner:runner /actions-runner; \
     test -x /actions-runner/run.sh
 
