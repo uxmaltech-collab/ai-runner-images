@@ -36,9 +36,9 @@ ENV AI_REPO_RESOURCES_WEB_TOOLS_PREFIX=/opt/runner-web-tools \
     RUNNER_WEB_STACK_PROBE=/opt/runner-web-stack-probe
 
 USER root
-# Node.js comes from the pin above, never from apt. The apt nodejs and npm of runner-base stay,
-# because runner-agent-base installs the npm harnesses with them (and every other image built
-# from runner-base needs them); this layer puts the pinned release in /usr/local, whose bin
+# Node.js comes from the pin above, never from apt. runner-agent-base already installs its own
+# pinned release in /usr/local and purges the apt nodejs and npm of runner-base; this layer puts
+# the stack's pinned release in /usr/local (the release's LICENSE in share/doc/node), whose bin
 # directory precedes /usr/bin on PATH, so every later step and every job runs the pinned
 # node, npm, npx and the Corepack it bundles. The version is written where
 # runner-web-stack-install reads it for its engines floor check.
@@ -52,8 +52,11 @@ RUN set -eux; \
       "https://nodejs.org/dist/v${AI_REPO_RESOURCES_NODE_VERSION}/node-v${AI_REPO_RESOURCES_NODE_VERSION}-linux-${node_arch}.tar.xz" \
       -o /tmp/node.tar.xz; \
     echo "${node_sha}  /tmp/node.tar.xz" | sha256sum -c -; \
-    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
-      --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md; \
+    node_root="node-v${AI_REPO_RESOURCES_NODE_VERSION}-linux-${node_arch}"; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner --anchored \
+      --exclude="${node_root}/CHANGELOG.md" --exclude="${node_root}/README.md" --exclude="${node_root}/LICENSE"; \
+    install -d -m 0755 /usr/local/share/doc/node; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local/share/doc/node --strip-components=1 --no-same-owner "${node_root}/LICENSE"; \
     rm -f /tmp/node.tar.xz; \
     test "$(command -v node)" = /usr/local/bin/node; \
     test "$(node --version)" = "v${AI_REPO_RESOURCES_NODE_VERSION}"; \

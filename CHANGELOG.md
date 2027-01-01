@@ -9,6 +9,19 @@ is ever part of a release.
 
 ## Unreleased
 
+- `runner-agent-base` runs the harnesses on a checksum-pinned Node.js 22.24.0 (CVE-2026-111497, a Brotli
+  decoder flaw fixed in 22.23.4): the official linux `tar.xz` is verified against the SHA-256 of the release's
+  `SHASUMS256.txt` (`RUNNER_AGENT_NODE_*` build-argument defaults) and installed into `/usr/local` before the
+  harness installs, so the harnesses, every resolver image built from it and every job run that release instead
+  of the apt `nodejs` of `runner-base` (22.22.1 on its current OS image), which the same layer purges with its
+  `npm` from the final filesystem of this image and its descendants (the build fails if `nodejs` is still
+  installed there); the inherited `runner-base` layer, a standalone `runner-base` and its direct consumers keep
+  them. Every upstream notice stays: only the top-level
+  `README.md` and `CHANGELOG.md` are left out (anchored), the release's `LICENSE` goes to
+  `/usr/local/share/doc/node`, and the bundled `LICENSE` files stay in place; `runner-resolver-nuxt-pnpm` extracts
+  its pin the same way (its basename `--exclude=LICENSE` dropped all 134). Tests beside the recipe hold the pin at
+  22.23.4 or later in the same major, ahead of the harness installs, and replay the extraction on an archive of
+  the release's shape.
 - Tests follow the current Collab runtime API (no recipe changes): the Android journey checks declare the image's
   driver document through the pack's `android.installed_driver` instead of patching a module constant the runtime
   no longer has; a placeholder or an unrendered driver is reported as a metadata warning, as the runtime now does

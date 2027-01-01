@@ -40,6 +40,46 @@ RUN for pin in "${CLAUDE_CODE_VERSION}" "${CODEX_CLI_VERSION}" "${GROK_CLI_VERSI
     { echo "runner-base must provide npm" >&2; exit 1; }; \
     node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' || \
     { echo "runner-base must provide Node.js 20 or newer for the npm harnesses" >&2; exit 1; }
+# The harnesses read web pages, so they run on a pinned Node.js release, never on
+# the apt nodejs of runner-base (whose version follows its OS image). The pin is
+# the newest 22.x LTS release from https://nodejs.org/dist/v22.24.0/SHASUMS256.txt
+# (linux-x64 and linux-arm64 tar.xz); a digest mismatch stops the build. It lands
+# in /usr/local, with every upstream notice (the release's LICENSE in
+# /usr/local/share/doc/node, the bundled ones in place), and the apt nodejs and npm
+# of runner-base are purged from the final filesystem of this image and its
+# descendants; the inherited runner-base layer, a standalone runner-base and its
+# direct consumers keep them. /usr/local/bin precedes /usr/bin on PATH, so the harness
+# installs below, every image built FROM this one and every job run the pinned
+# node, npm and npx.
+ARG RUNNER_AGENT_NODE_VERSION=22.24.0
+ARG RUNNER_AGENT_NODE_SHA256_AMD64=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+ARG RUNNER_AGENT_NODE_SHA256_ARM64=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
+RUN set -eux; \
+    case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+      amd64) node_arch=x64; node_sha="${RUNNER_AGENT_NODE_SHA256_AMD64}" ;; \
+      arm64) node_arch=arm64; node_sha="${RUNNER_AGENT_NODE_SHA256_ARM64}" ;; \
+      *) echo "unsupported Node.js architecture" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL \
+      "https://nodejs.org/dist/v${RUNNER_AGENT_NODE_VERSION}/node-v${RUNNER_AGENT_NODE_VERSION}-linux-${node_arch}.tar.xz" \
+      -o /tmp/node.tar.xz; \
+    echo "${node_sha}  /tmp/node.tar.xz" | sha256sum -c -; \
+    node_root="node-v${RUNNER_AGENT_NODE_VERSION}-linux-${node_arch}"; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner --anchored \
+      --exclude="${node_root}/CHANGELOG.md" --exclude="${node_root}/README.md" --exclude="${node_root}/LICENSE"; \
+    install -d -m 0755 /usr/local/share/doc/node; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local/share/doc/node --strip-components=1 --no-same-owner "${node_root}/LICENSE"; \
+    rm -f /tmp/node.tar.xz; \
+    test -s /usr/local/share/doc/node/LICENSE; \
+    test -s /usr/local/lib/node_modules/npm/LICENSE; \
+    apt-get purge -y --auto-remove nodejs npm; \
+    if dpkg-query -W -f='${Status}' nodejs 2>/dev/null | grep -q 'ok installed'; then \
+      echo "the apt nodejs of runner-base is still installed" >&2; exit 1; \
+    fi; \
+    test "$(command -v node)" = /usr/local/bin/node; \
+    test "$(node --version)" = "v${RUNNER_AGENT_NODE_VERSION}"; \
+    test "$(command -v npm)" = /usr/local/bin/npm; \
+    npm --version
 RUN set -eux; \
     case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
       amd64) grok_platform=linux-x86_64; grok_sha="${GROK_SHA256_AMD64}" ;; \
