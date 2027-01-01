@@ -14,7 +14,9 @@ is ever part of a release.
   `SHASUMS256.txt` (`RUNNER_AGENT_NODE_*` build-argument defaults) and installed into `/usr/local` before the
   harness installs, so the harnesses, every resolver image built from it and every job run that release instead
   of the apt `nodejs` of `runner-base` (22.22.1 on its current OS image), which the same layer purges with its
-  `npm` (the build fails if `nodejs` is still installed). Every upstream notice stays: only the top-level
+  `npm` from the final filesystem of this image and its descendants (the build fails if `nodejs` is still
+  installed there); the inherited `runner-base` layer, a standalone `runner-base` and its direct consumers keep
+  them. Every upstream notice stays: only the top-level
   `README.md` and `CHANGELOG.md` are left out (anchored), the release's `LICENSE` goes to
   `/usr/local/share/doc/node`, and the bundled `LICENSE` files stay in place; `runner-resolver-nuxt-pnpm` extracts
   its pin the same way (its basename `--exclude=LICENSE` dropped all 134). Tests beside the recipe hold the pin at

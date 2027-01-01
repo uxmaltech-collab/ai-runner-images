@@ -46,8 +46,9 @@ RUN for pin in "${CLAUDE_CODE_VERSION}" "${CODEX_CLI_VERSION}" "${GROK_CLI_VERSI
 # (linux-x64 and linux-arm64 tar.xz); a digest mismatch stops the build. It lands
 # in /usr/local, with every upstream notice (the release's LICENSE in
 # /usr/local/share/doc/node, the bundled ones in place), and the apt nodejs and npm
-# of runner-base are purged, so no affected Node.js ships in this image or its
-# descendants. /usr/local/bin precedes /usr/bin on PATH, so the harness
+# of runner-base are purged from the final filesystem of this image and its
+# descendants; the inherited runner-base layer, a standalone runner-base and its
+# direct consumers keep them. /usr/local/bin precedes /usr/bin on PATH, so the harness
 # installs below, every image built FROM this one and every job run the pinned
 # node, npm and npx.
 ARG RUNNER_AGENT_NODE_VERSION=22.24.0
