@@ -36,9 +36,9 @@ ENV AI_REPO_RESOURCES_WEB_TOOLS_PREFIX=/opt/runner-web-tools \
     RUNNER_WEB_STACK_PROBE=/opt/runner-web-stack-probe
 
 USER root
-# Node.js comes from the pin above, never from apt. The apt nodejs and npm of runner-base stay,
-# because runner-agent-base installs the npm harnesses with them (and every other image built
-# from runner-base needs them); this layer puts the pinned release in /usr/local, whose bin
+# Node.js comes from the pin above, never from apt. runner-agent-base already installs its own
+# pinned release in /usr/local for the harnesses, and the apt nodejs and npm of runner-base stay
+# for the images built from runner-base; this layer puts the stack's pinned release in /usr/local, whose bin
 # directory precedes /usr/bin on PATH, so every later step and every job runs the pinned
 # node, npm, npx and the Corepack it bundles. The version is written where
 # runner-web-stack-install reads it for its engines floor check.
