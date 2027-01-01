@@ -48,7 +48,9 @@ RUN for pin in "${CLAUDE_CODE_VERSION}" "${CODEX_CLI_VERSION}" "${GROK_CLI_VERSI
 # /usr/local/share/doc/node, the bundled ones in place), and the apt nodejs and npm
 # of runner-base are purged from the final filesystem of this image and its
 # descendants; the inherited runner-base layer, a standalone runner-base and its
-# direct consumers keep them. /usr/local/bin precedes /usr/bin on PATH, so the harness
+# direct consumers keep them. libssl-dev, which the apt npm pulled in, is marked
+# manual first so the purge keeps it for jobs that build against OpenSSL.
+# /usr/local/bin precedes /usr/bin on PATH, so the harness
 # installs below, every image built FROM this one and every job run the pinned
 # node, npm and npx.
 ARG RUNNER_AGENT_NODE_VERSION=22.24.0
@@ -72,6 +74,7 @@ RUN set -eux; \
     rm -f /tmp/node.tar.xz; \
     test -s /usr/local/share/doc/node/LICENSE; \
     test -s /usr/local/lib/node_modules/npm/LICENSE; \
+    apt-mark manual libssl-dev; \
     apt-get purge -y --auto-remove nodejs npm; \
     if dpkg-query -W -f='${Status}' nodejs 2>/dev/null | grep -q 'ok installed'; then \
       echo "the apt nodejs of runner-base is still installed" >&2; exit 1; \
