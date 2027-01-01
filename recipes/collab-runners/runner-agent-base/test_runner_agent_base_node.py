@@ -55,3 +55,5 @@ def test_the_node_extraction_keeps_every_upstream_notice(tmp_path) -> None:
     assert (prefix / "lib/node_modules/npm/node_modules/abbrev/LICENSE").is_file()
     assert not any((prefix / name).exists() for name in ("LICENSE", "README.md", "CHANGELOG.md"))
     assert "apt-get purge -y --auto-remove nodejs npm" in DOCKERFILE
+    # The purge auto-removes what nodejs and npm pulled in; jobs still link OpenSSL.
+    assert 0 <= DOCKERFILE.find("apt-mark manual libssl-dev;") < DOCKERFILE.find("apt-get purge -y --auto-remove")

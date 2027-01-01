@@ -9,6 +9,10 @@ is ever part of a release.
 
 ## Unreleased
 
+- `runner-agent-base` keeps `libssl-dev` through the apt Node.js purge: the layer marks it manually installed
+  before `apt-get purge --auto-remove nodejs npm`, which otherwise removed it with the other packages the apt
+  `npm` had pulled in, so jobs that build against OpenSSL keep its headers. The other packages the purge removes
+  are not needed by the runner jobs. A test holds the mark ahead of the purge.
 - `runner-agent-base` runs the harnesses on a checksum-pinned Node.js 22.24.0 (CVE-2026-111497, a Brotli
   decoder flaw fixed in 22.23.4): the official linux `tar.xz` is verified against the SHA-256 of the release's
   `SHASUMS256.txt` (`RUNNER_AGENT_NODE_*` build-argument defaults) and installed into `/usr/local` before the
