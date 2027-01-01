@@ -44,7 +44,10 @@ RUN for pin in "${CLAUDE_CODE_VERSION}" "${CODEX_CLI_VERSION}" "${GROK_CLI_VERSI
 # the apt nodejs of runner-base (whose version follows its OS image). The pin is
 # the newest 22.x LTS release from https://nodejs.org/dist/v22.24.0/SHASUMS256.txt
 # (linux-x64 and linux-arm64 tar.xz); a digest mismatch stops the build. It lands
-# in /usr/local, whose bin directory precedes /usr/bin on PATH, so the harness
+# in /usr/local, with every upstream notice (the release's LICENSE in
+# /usr/local/share/doc/node, the bundled ones in place), and the apt nodejs and npm
+# of runner-base are purged, so no affected Node.js ships in this image or its
+# descendants. /usr/local/bin precedes /usr/bin on PATH, so the harness
 # installs below, every image built FROM this one and every job run the pinned
 # node, npm and npx.
 ARG RUNNER_AGENT_NODE_VERSION=22.24.0
@@ -60,9 +63,18 @@ RUN set -eux; \
       "https://nodejs.org/dist/v${RUNNER_AGENT_NODE_VERSION}/node-v${RUNNER_AGENT_NODE_VERSION}-linux-${node_arch}.tar.xz" \
       -o /tmp/node.tar.xz; \
     echo "${node_sha}  /tmp/node.tar.xz" | sha256sum -c -; \
-    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
-      --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md; \
+    node_root="node-v${RUNNER_AGENT_NODE_VERSION}-linux-${node_arch}"; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner --anchored \
+      --exclude="${node_root}/CHANGELOG.md" --exclude="${node_root}/README.md" --exclude="${node_root}/LICENSE"; \
+    install -d -m 0755 /usr/local/share/doc/node; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local/share/doc/node --strip-components=1 --no-same-owner "${node_root}/LICENSE"; \
     rm -f /tmp/node.tar.xz; \
+    test -s /usr/local/share/doc/node/LICENSE; \
+    test -s /usr/local/lib/node_modules/npm/LICENSE; \
+    apt-get purge -y --auto-remove nodejs npm; \
+    if dpkg-query -W -f='${Status}' nodejs 2>/dev/null | grep -q 'ok installed'; then \
+      echo "the apt nodejs of runner-base is still installed" >&2; exit 1; \
+    fi; \
     test "$(command -v node)" = /usr/local/bin/node; \
     test "$(node --version)" = "v${RUNNER_AGENT_NODE_VERSION}"; \
     test "$(command -v npm)" = /usr/local/bin/npm; \
